@@ -1,0 +1,19 @@
+# Arch package of the Command Generator.
+# Built by .github/workflows/build.yml from the repository's files (MCGEN_SRC).
+pkgname=mcos-command-generator
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Build any Minecraft command by picking from lists"
+arch=(any)
+url="https://github.com/MCOperatingSystem/command-generator"
+license=(GPL-3.0-or-later)
+depends=(python python-pyqt6)
+
+package() {
+    local src=${MCGEN_SRC:-$startdir/../..}
+    install -Dm755 "$src/src/mcos-command-generator" "$pkgdir/usr/bin/mcos-command-generator"
+    install -Dm644 -t "$pkgdir/usr/share/mcos-command-generator" "$src"/src/mcgen_*.py
+    install -Dm644 -t "$pkgdir/usr/share/mcos-command-generator/data" "$src"/data/minecraft/*.json.gz
+    install -Dm644 "$src/data/mcos-command-generator.desktop" "$pkgdir/usr/share/applications/mcos-command-generator.desktop"
+    install -Dm644 "$src/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

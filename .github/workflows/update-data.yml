@@ -1,0 +1,34 @@
+# Once a week, adds the command list of a new Minecraft release, made by Mojang's own
+# data generator (no server is started and no world is made), and commits it to main.
+name: Update Minecraft data
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Generate data for a new release
+        run: |
+          latest=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["latest"]["release"])')
+          if [ -e "data/minecraft/$latest.json.gz" ]; then
+            echo "Already have $latest"
+            exit 0
+          fi
+          JAVA21=java JAVA25=java python3 tools/gen-data.py "$latest"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/minecraft
+          git commit -m "Add Minecraft $latest commands"
+          git push
