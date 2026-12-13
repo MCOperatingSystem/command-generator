@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Command Generator
+GenericName=Minecraft command generator
+Comment=Build any Minecraft command by picking from lists
+Exec=/usr/bin/mcos-command-generator
+Icon=utilities-terminal
+Categories=Game;Utility;
+Keywords=minecraft;command;give;summon;tellraw;generator;
