@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tools
-        run: dnf -y install rpm-build rpmdevtools desktop-file-utils python3 python3-pyqt6
+        run: dnf -y install rpm-build rpmdevtools desktop-file-utils python3 python3-pyqt6 shadow-utils
       - name: Test
         run: |
           python3 -m py_compile src/mcos-command-generator src/mcgen_*.py tools/gen-data.py
