@@ -52,3 +52,8 @@ A weekly workflow adds each new release by itself.
 ## License
 
 GPL-3.0-or-later.
+
+### Build from source
+
+`mcos-build.json` and `packaging/mcos-build.sh` let the MCOS Store's advanced mode build
+the newest code into a package on the player's computer, without waiting for a release.

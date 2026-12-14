@@ -60,11 +60,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tools
-        run: dnf -y install rpm-build rpmdevtools desktop-file-utils python3 python3-pyqt6
+        run: dnf -y install rpm-build rpmdevtools desktop-file-utils python3 python3-pyqt6 shadow-utils
       - name: Test
         run: |
           python3 -m py_compile src/mcos-command-generator src/mcgen_*.py tools/gen-data.py
           python3 -m unittest discover -s tests -v
+          bash -n packaging/mcos-build.sh
+          python3 -c 'import json; d = json.load(open("mcos-build.json")); assert set(d["deps"]) == {"pacman", "rpm", "deb"} and d["build"]'
+      - name: Build from source, as the MCOS Store does it
+        run: |
+          useradd -m player
+          chown -R player "$PWD"
+          su player -c "MCOS_SYSTEM=rpm MCOS_VERSION=0.0.1 MCOS_OUT=/tmp/src-out packaging/mcos-build.sh"
       - name: Build the .rpm
         run: |
           version=${{ needs.version.outputs.version }}
