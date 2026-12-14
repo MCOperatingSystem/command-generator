@@ -138,7 +138,9 @@ class Step(QFrame):
             child = options.get(n)
             shown = n if (child is None or child.get("k") == "l") else f"‹{label_for(n)}›"
             self.choice.addItem(shown, n)
-        self.choice.setVisible(len(names) > 1)
+        # isVisible() is False until the window shows the step, so keep this ourselves
+        self.several = len(names) > 1
+        self.choice.setVisible(self.several)
         self.head.addWidget(self.choice)
         self.inline = QHBoxLayout()
         self.head.addLayout(self.inline, 1)
@@ -166,8 +168,10 @@ class Step(QFrame):
             self.label.setText("Done")
             return
         if child.get("k") == "l":
-            self.label.setText("Option" if self.choice.isVisible() else n)
-            if not self.choice.isVisible():
+            if self.several:
+                self.label.setText("Option")
+            else:
+                # a fixed word: show it, but there is nothing to pick
                 self.label.setText("")
                 self.choice.setVisible(True)
                 self.choice.setEnabled(False)
