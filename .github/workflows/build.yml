@@ -1,19 +1,57 @@
 # Tests the Command Generator, builds it as .rpm (MC OS, Fedora), .deb (Debian, Ubuntu)
-# and Arch package, and on a "v*" tag publishes all three as a GitHub release, which
-# is what the MCOS Store installs.
+# and Arch package. Every push to main publishes them as a new release (the VERSION
+# file, or the last release's version plus one), which is what the MCOS Store installs.
+# A release published by hand (any tag) gets them too; "Run workflow" with a tag redoes one.
 name: Build
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release to add the packages to
+        required: true
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -n $RELEASE_TAG ]]; then
+            tag=$RELEASE_TAG
+            version=$(packaging/version.sh)
+          elif [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main ]]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' |
+                   sed -n 's/^v\([0-9]\+\.[0-9]\+\.[0-9]\+\)$/\1/p' | sort -V | tail -1)
+            version=$(packaging/next-version.sh "$(cat VERSION)" "$last")
+            tag=v$version
+          else
+            version=$(packaging/version.sh)
+            tag=
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version $version, release ${tag:-none}"
+
   rpm:
+    needs: version
     runs-on: ubuntu-latest
     container: fedora:latest
     defaults:
@@ -29,11 +67,7 @@ jobs:
           python3 -m unittest discover -s tests -v
       - name: Build the .rpm
         run: |
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            version=${GITHUB_REF_NAME#v}
-          else
-            version=0.0.$(date -u +%Y%m%d%H%M)
-          fi
+          version=${{ needs.version.outputs.version }}
           rpmdev-setuptree
           tar --exclude=./.git --exclude=./out --transform "s|^\.|mcos-command-generator-$version|" \
               -czf ~/rpmbuild/SOURCES/mcos-command-generator-$version.tar.gz .
@@ -46,6 +80,7 @@ jobs:
           path: out/*.rpm
 
   arch:
+    needs: version
     runs-on: ubuntu-latest
     container: archlinux:latest
     defaults:
@@ -56,11 +91,7 @@ jobs:
       - name: Build the Arch package
         run: |
           pacman -Syu --noconfirm --needed base-devel
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            version=${GITHUB_REF_NAME#v}
-          else
-            version=0.0.$(date -u +%Y%m%d%H%M)
-          fi
+          version=${{ needs.version.outputs.version }}
           useradd -m builder
           mkdir /tmp/pkg && cp packaging/arch/PKGBUILD /tmp/pkg/
           sed -i "s/^pkgver=.*/pkgver=$version/" /tmp/pkg/PKGBUILD
@@ -76,16 +107,13 @@ jobs:
           path: out/*.pkg.tar.zst
 
   deb:
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build the .deb
         run: |
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            version=${GITHUB_REF_NAME#v}
-          else
-            version=0.0.$(date -u +%Y%m%d%H%M)
-          fi
+          version=${{ needs.version.outputs.version }}
           packaging/debian/build-deb.sh "$version"
           dpkg-deb -I out/*.deb
       - uses: actions/upload-artifact@v4
@@ -94,8 +122,8 @@ jobs:
           path: out/*.deb
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [rpm, arch, deb]
+    if: needs.version.outputs.tag != ''
+    needs: [version, rpm, arch, deb]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -108,8 +136,10 @@ jobs:
         run: |
           ls -l out
           # a release made on GitHub's Releases page already exists: add the packages to it
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --clobber
+          tag=${{ needs.version.outputs.tag }}
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" out/* --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Command Generator $GITHUB_REF_NAME" --generate-notes
+            gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+                --title "Command Generator $tag" --generate-notes
           fi
