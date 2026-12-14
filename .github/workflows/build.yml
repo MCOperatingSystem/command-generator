@@ -1,13 +1,22 @@
 # Tests the Command Generator, builds it as .rpm (MC OS, Fedora), .deb (Debian, Ubuntu)
-# and Arch package, and on a "v*" tag publishes all three as a GitHub release, which
-# is what the MCOS Store installs.
+# and Arch package, and adds all three to every release published on GitHub (any tag),
+# which is what the MCOS Store installs. "Run workflow" with a tag redoes an existing release.
 name: Build
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release to add the packages to
+        required: true
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 permissions:
   contents: write
@@ -29,11 +38,7 @@ jobs:
           python3 -m unittest discover -s tests -v
       - name: Build the .rpm
         run: |
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            version=${GITHUB_REF_NAME#v}
-          else
-            version=0.0.$(date -u +%Y%m%d%H%M)
-          fi
+          version=$(packaging/version.sh)
           rpmdev-setuptree
           tar --exclude=./.git --exclude=./out --transform "s|^\.|mcos-command-generator-$version|" \
               -czf ~/rpmbuild/SOURCES/mcos-command-generator-$version.tar.gz .
@@ -56,11 +61,7 @@ jobs:
       - name: Build the Arch package
         run: |
           pacman -Syu --noconfirm --needed base-devel
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            version=${GITHUB_REF_NAME#v}
-          else
-            version=0.0.$(date -u +%Y%m%d%H%M)
-          fi
+          version=$(packaging/version.sh)
           useradd -m builder
           mkdir /tmp/pkg && cp packaging/arch/PKGBUILD /tmp/pkg/
           sed -i "s/^pkgver=.*/pkgver=$version/" /tmp/pkg/PKGBUILD
@@ -81,11 +82,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the .deb
         run: |
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            version=${GITHUB_REF_NAME#v}
-          else
-            version=0.0.$(date -u +%Y%m%d%H%M)
-          fi
+          version=$(packaging/version.sh)
           packaging/debian/build-deb.sh "$version"
           dpkg-deb -I out/*.deb
       - uses: actions/upload-artifact@v4
@@ -94,7 +91,7 @@ jobs:
           path: out/*.deb
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     needs: [rpm, arch, deb]
     runs-on: ubuntu-latest
     steps:
@@ -108,8 +105,4 @@ jobs:
         run: |
           ls -l out
           # a release made on GitHub's Releases page already exists: add the packages to it
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Command Generator $GITHUB_REF_NAME" --generate-notes
-          fi
+          gh release upload "$RELEASE_TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
