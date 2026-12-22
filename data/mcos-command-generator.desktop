@@ -6,4 +6,4 @@ Comment=Build any Minecraft command by picking from lists
 Exec=/usr/bin/mcos-command-generator
 Icon=utilities-terminal
 Categories=Game;Utility;
-Keywords=minecraft;command;give;summon;tellraw;generator;
+Keywords=minecraft;command;give;summon;tellraw;generator;3d;model;block display;

@@ -11,19 +11,25 @@ import sys
 sys.path.insert(0, os.environ.get("MCGEN_LIB", "/usr/share/mcos-command-generator"))
 import mcgen_data as data  # noqa: E402
 from mcgen_editors import make_editor  # noqa: E402
+try:
+    from mcgen_editor3d import ModelEditor  # noqa: E402
+except ImportError as e:        # Qt's OpenGL part is a package of its own on some systems
+    ModelEditor, NO_MODEL = None, str(e)
 
 from PyQt6.QtCore import QSettings, Qt  # noqa: E402
 from PyQt6.QtGui import QFont, QGuiApplication, QIcon  # noqa: E402
 from PyQt6.QtWidgets import (  # noqa: E402
     QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
-    QScrollArea, QSplitter, QTabWidget, QVBoxLayout, QWidget,
+    QScrollArea, QSplitter, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
 APP_NAME = "Command Generator"
 STOP = "(stop here)"
 MAX_STEPS = 60
 CHAT_LIMIT = 256
+RECENT_LIMIT = 5000       # longer commands (3D models) are not kept in "Copied"
+MODEL = "3d model"        # the 3D editor's place in the list of commands
 
 POPULAR = ["give", "summon", "tp", "effect", "enchant", "gamemode", "time", "weather",
            "setblock", "fill", "clone", "tellraw", "title", "kill", "xp", "gamerule",
@@ -345,8 +351,12 @@ class Window(QMainWindow):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         rl.addWidget(self.scroll, 1)
-        split.addWidget(right)
-        split.setSizes([260, 890])
+        self.pages = QStackedWidget()
+        self.pages.addWidget(right)
+        self.model = None           # the 3D editor, made when it is first opened
+        self.model_parts, self.model_notes = [], []
+        split.addWidget(self.pages)
+        split.setSizes([220, 930])
 
         out = QFrame()
         out.setFrameShape(QFrame.Shape.StyledPanel)
@@ -363,6 +373,11 @@ class Window(QMainWindow):
         self.status = QLabel()
         self.status.setWordWrap(True)
         row.addWidget(self.status, 1)
+        self.part = QComboBox()
+        self.part.setToolTip("A big model needs several commands. Run them one after another, in this order.")
+        self.part.currentIndexChanged.connect(self.show_part)
+        self.part.hide()
+        row.addWidget(self.part)
         self.block = QCheckBox("For a command block (no /)")
         self.block.setChecked(self.settings.value("command_block", False, type=bool))
         self.block.toggled.connect(self.block_toggled)
@@ -393,7 +408,9 @@ class Window(QMainWindow):
         self.d = self.data_for(version)
         current = self.list.currentItem().data(Qt.ItemDataRole.UserRole) if self.list.currentItem() else "give"
         self.fill_list()
-        self.select(current if current in self.d.root["c"] else "give")
+        self.select(current if current in self.d.root["c"] or current == MODEL else "give")
+        if self.model and self.pages.currentIndex() == 1:
+            self.model.set_version(self.d)
 
     def fill_list(self):
         text = self.search.text().strip().lower()
@@ -410,6 +427,12 @@ class Window(QMainWindow):
             it.setFont(f)
             self.list.addItem(it)
 
+        def add_model():
+            it = QListWidgetItem(QIcon.fromTheme("draw-cuboid", QIcon.fromTheme("applications-graphics")), "3D model editor")
+            it.setData(Qt.ItemDataRole.UserRole, MODEL)
+            it.setToolTip("Build something out of blocks, items and text, and get the /summon command for it.")
+            self.list.addItem(it)
+
         def add(c):
             it = QListWidgetItem(c)
             it.setData(Qt.ItemDataRole.UserRole, c)
@@ -417,10 +440,13 @@ class Window(QMainWindow):
             self.list.addItem(it)
 
         if text:
+            if any(w.startswith(text) for w in "3d model editor block item text display entity animation summon".split()):
+                add_model()
             for c in all_cmds:
                 if text in c or text in ABOUT.get(c, "").lower():
                     add(c)
         else:
+            add_model()
             header("Popular")
             for c in POPULAR:
                 if c in self.d.root["c"]:
@@ -447,41 +473,101 @@ class Window(QMainWindow):
         c = item.data(Qt.ItemDataRole.UserRole)
         if not c:
             return
+        if c == MODEL:
+            self.open_model()
+            return
+        if self.model:
+            self.model.stop()
+        self.pages.setCurrentIndex(0)
+        self.part.hide()
         self.title.setText("/" + c)
         self.about.setText(ABOUT.get(c, ABOUT.get(self.d.root["c"][c].get("r", [""])[0], "")))
         self.form = CommandForm(self)
         self.scroll.setWidget(self.form)
         self.form.set_command(self.d, c)
 
+    def open_model(self):
+        if ModelEditor is None:
+            QMessageBox.warning(self, APP_NAME, "The 3D editor needs Qt's OpenGL part. On Debian and Ubuntu, "
+                                f"install python3-pyqt6.qtopengl.\n({NO_MODEL})")
+            return
+        if not self.model:
+            self.model = ModelEditor(self.settings)
+            self.model.set_for_block(self.block.isChecked())
+            self.model.output.connect(self.show_model)
+            self.pages.addWidget(self.model)
+        self.pages.setCurrentIndex(1)
+        self.model.set_version(self.d)
+
+    def closeEvent(self, e):
+        if self.model:
+            self.model.finish()
+        super().closeEvent(e)
+
     # ---- output --------------------------------------------------------------
-    def show_command(self, tokens, missing):
+    def show_model(self, commands, notes):
+        """The commands of the 3D editor."""
+        if self.pages.currentIndex() != 1:
+            return
+        self.model_parts, self.model_notes = commands, notes
+        at = self.part.currentIndex()
+        self.part.blockSignals(True)
+        self.part.clear()
+        self.part.addItems([f"Command {i + 1} of {len(commands)}" for i in range(len(commands))])
+        self.part.setCurrentIndex(max(0, min(at, len(commands) - 1)))
+        self.part.blockSignals(False)
+        self.part.setVisible(len(commands) > 1)
+        self.show_part()
+
+    def show_part(self, *_):
+        if self.pages.currentIndex() != 1:
+            return
+        self.tokens = [self.model_parts[self.part.currentIndex()]] if self.model_parts else []
+        self.show_command(self.tokens, [], self.model_notes)
+
+    def show_command(self, tokens, missing, more=()):
         self.tokens, self.missing = tokens, missing
-        text = ("" if self.block.isChecked() else "/") + " ".join(tokens)
+        text = ("" if self.block.isChecked() else "/") + " ".join(tokens) if tokens else ""
         self.output.setPlainText(text)
-        notes = []
+        self.copy_btn.setEnabled(bool(text))
+        notes = list(more)
         if missing:
             notes.append("Still to fill in: " + ", ".join(dict.fromkeys(missing)) + ".")
         if len(text) > CHAT_LIMIT and not self.block.isChecked():
             notes.append(f"{len(text)} characters: too long for chat (limit {CHAT_LIMIT}). "
-                         "Use it in a command block.")
+                         "Use it in a command block" + (" (tick the box on the right)." if self.pages.currentIndex()
+                                                        else "."))
         self.status.setText(" ".join(notes) or f"Ready for Minecraft {self.d.version}.")
-        self.status.setStyleSheet("color: #c0392b;" if notes else "")
+        self.status.setStyleSheet("color: #c0392b;" if notes and not self.pages.currentIndex() else "")
 
     def block_toggled(self, on):
         self.settings.setValue("command_block", on)
+        if self.model:
+            self.model.set_for_block(on)
+        if self.pages.currentIndex() == 1:
+            return
         self.show_command(self.tokens, self.missing)
 
     def copy(self, text):
         if not text:
             return
         QGuiApplication.clipboard().setText(text)
+        if len(text) > RECENT_LIMIT:
+            self.say_copied()
+            return
         items = [text] + [self.recent.item(i).text() for i in range(self.recent.count())
                           if self.recent.item(i).text() != text]
         items = items[:50]
         self.recent.clear()
         self.recent.addItems(items)
         self.settings.setValue("recent", items)
-        self.status.setText("Copied. Paste it into Minecraft's chat (T) or a command block.")
+        self.say_copied()
+
+    def say_copied(self):
+        if len(self.output.toPlainText()) > CHAT_LIMIT:
+            self.status.setText("Copied. Paste it into a command block (get one with /give @s command_block).")
+        else:
+            self.status.setText("Copied. Paste it into Minecraft's chat (T) or a command block.")
         self.status.setStyleSheet("")
 
 

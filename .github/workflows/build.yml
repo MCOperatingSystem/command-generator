@@ -64,6 +64,8 @@ jobs:
       - name: Test
         run: |
           python3 -m py_compile src/mcos-command-generator src/mcgen_*.py tools/gen-data.py
+          # the 3D editor's tests skip themselves without Qt's OpenGL part: make sure it is there
+          QT_QPA_PLATFORM=offscreen python3 -c 'import PyQt6.QtOpenGLWidgets, PyQt6.QtOpenGL'
           python3 -m unittest discover -s tests -v
           bash -n packaging/mcos-build.sh
           python3 -c 'import json; d = json.load(open("mcos-build.json")); assert set(d["deps"]) == {"pacman", "rpm", "deb"} and d["build"]'

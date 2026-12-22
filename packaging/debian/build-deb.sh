@@ -15,7 +15,7 @@ Package: mcos-command-generator
 Version: $version-1
 Architecture: all
 Maintainer: MC OS <noreply@github.com>
-Depends: python3, python3-pyqt6
+Depends: python3, python3-pyqt6, python3-pyqt6.qtopengl
 Section: games
 Priority: optional
 Homepage: https://github.com/MCOperatingSystem/command-generator
