@@ -60,7 +60,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tools
-        run: dnf -y install rpm-build rpmdevtools desktop-file-utils python3 python3-pyqt6 shadow-utils
+        # A Fedora mirror sometimes stalls for good on one package: give up and try again.
+        # What was already downloaded is kept.
+        run: |
+          for try in 1 2 3 4; do
+            timeout 180 dnf -y install --setopt=install_weak_deps=False --setopt=timeout=15 \
+              --setopt=minrate=50k rpm-build rpmdevtools desktop-file-utils python3 python3-pyqt6 \
+              shadow-utils && exit 0
+            echo "Try $try did not finish"
+          done
+          exit 1
       - name: Test
         run: |
           python3 -m py_compile src/mcos-command-generator src/mcgen_*.py tools/gen-data.py
