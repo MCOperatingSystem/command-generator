@@ -14,6 +14,8 @@ chat or a command block. Made for MC OS and available in the MCOS Store.
 - **Who** (selectors): nearest player, all players, a player by name... with
   filters (entity type, distance, limit, tag, team, game mode, XP level, scores).
 - **Where**: relative (`~`), exact or where you look (`^`).
+- **3D model editor**: build something out of blocks, items, floating text and player
+  heads (display entities, Minecraft 1.19.4 and up) and get the `/summon` command.
 - Blocks with their states (facing, half, waterlogged...), coloured text for
   tellraw and titles, every id list (items, entities, effects, enchantments,
   particles, sounds, biomes, structures, loot tables...).
@@ -21,6 +23,20 @@ chat or a command block. Made for MC OS and available in the MCOS Store.
 
 Versions change syntax a lot (1.20.5 moved items to components, 1.21.5 changed text
 and equipment); the generator writes each command the way the chosen version expects.
+
+## 3D model editor
+
+First in the list of commands. Add pieces from pictures, then move, rotate and scale them
+with the handles (G, R, S), snapped to pixels if you like. Pieces can be grouped, and every
+piece has exact numbers, light, glow and the block's own settings.
+
+- **Paste** a `/summon` command from the internet to change it.
+- **Animate**: pick a moment, move a piece, press Play.
+- **Model → Save as data pack** places the model, and plays its animation, with
+  `/function <name>:summon`. Models too big for one command block come as several commands.
+- The blocks and items are drawn from your own Minecraft (the official launcher, Prism or the
+  MCOS launcher). If the version isn't there, the editor offers to download it from Mojang.
+- The model is kept when you close the app; Model → Save as makes a `.mcmodel` file.
 
 ## Install
 
@@ -34,7 +50,7 @@ MCGEN_LIB=src python3 src/mcos-command-generator   # run from the checkout
 python3 -m unittest discover -s tests              # tests
 ```
 
-Needs Python 3 and PyQt6.
+Needs Python 3 and PyQt6 with its OpenGL part (python3-pyqt6.qtopengl on Debian and Ubuntu).
 
 ### Minecraft data
 

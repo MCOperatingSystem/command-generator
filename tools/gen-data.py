@@ -5,7 +5,7 @@
 For each Minecraft version it downloads the official server jar, runs Mojang's data
 generator (--reports --server) and keeps what the app needs: the full command tree
 (commands.json), the id lists (items, entities, effects, enchantments, biomes...),
-block states and item component names.
+block states with their defaults and item component names.
 
 Usage: gen-data.py [--java21 PATH] [--java25 PATH] VERSION...
 """
@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import zipfile
 
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -113,11 +114,21 @@ def generate(version, java21, java25, keep=False):
                         rel = os.path.relpath(os.path.join(root, f), path)[:-5]
                         found.add(rel.replace(os.sep, "/"))
             ids[reg] = sorted(found)
-        blocks = {}
+        blocks, defaults = {}, {}
         for b, v in json.load(open(os.path.join(rep, "blocks.json"))).items():
             blocks[short(b)] = v.get("properties", {})
-        result = {"version": version, "java": major, "commands": commands,
-                  "ids": ids, "blocks": blocks}
+            state = next((s for s in v["states"] if s.get("default")), {})
+            if state.get("properties"):
+                defaults[short(b)] = state["properties"]
+        with zipfile.ZipFile(jar) as z:
+            pack = json.loads(z.read("version.json"))["pack_version"] if "version.json" in z.namelist() else {}
+        if isinstance(pack, dict):
+            # the data pack format: [88, 0] since 1.21.9, one number before
+            pack = [pack["data_major"], pack["data_minor"]] if "data_major" in pack else [pack.get("data", 0), 0]
+        else:
+            pack = [pack, 0]
+        result = {"version": version, "pack": pack, "java": major, "commands": commands,
+                  "ids": ids, "blocks": blocks, "defaults": defaults}
         os.makedirs(OUT, exist_ok=True)
         with gzip.open(os.path.join(OUT, f"{version}.json.gz"), "wt", encoding="utf-8",
                        compresslevel=9) as f:

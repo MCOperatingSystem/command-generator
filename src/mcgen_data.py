@@ -62,6 +62,8 @@ class VersionData:
         self.root = d["commands"]
         self.ids = d["ids"]
         self.blocks = d["blocks"]
+        self.defaults = d.get("defaults", {})    # what a block's states are when not chosen
+        self.pack = d.get("pack", [0, 0])        # data pack format
 
     # ---- the command tree -------------------------------------------------
     def commands(self):
@@ -134,6 +136,7 @@ FEATURES = {
     "snbt_text": (1, 21, 5),          # text as SNBT ({text:"x"}) instead of a JSON string
     "equipment": (1, 21, 5),          # equipment:{mainhand:{}} instead of HandItems/ArmorItems
     "selector_n": (1, 21, 0),         # @n
+    "state_ids": (26, 3, 0),          # block states as {id:"stone",properties:{}} instead of {Name:"stone",Properties:{}}
 }
 
 

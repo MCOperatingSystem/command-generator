@@ -38,6 +38,8 @@ _PLAIN = re.compile(r"^[A-Za-z0-9._+\-]+$")
 def snbt_str(s):
     """A quoted SNBT string. Picks the quote that needs least escaping."""
     s = str(s)
+    if "\n" in s:        # one command is one line (1.21.5 and up read \\n in a text)
+        return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
     if '"' in s and "'" not in s:
         return "'" + s.replace("\\", "\\\\") + "'"
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
