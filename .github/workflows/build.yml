@@ -139,9 +139,39 @@ jobs:
           name: command-generator-deb
           path: out/*.deb
 
+  # The .deb has to install with what Debian and Ubuntu offer, and its 3D editor has to draw.
+  deb-install:
+    needs: deb
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["debian:stable", "ubuntu:24.04", "ubuntu:26.04"]
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.system }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: command-generator-deb
+          path: out
+      - name: Install the .deb
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ./out/*.deb
+          QT_QPA_PLATFORM=offscreen python3 -c 'import PyQt6.QtOpenGLWidgets, PyQt6.QtOpenGL'
+      - name: Open its 3D editor
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+          cp -r tests /tmp/installed && cd /tmp/installed
+          PYTHONPATH=/usr/share/mcos-command-generator QT_QPA_PLATFORM=xcb xvfb-run -a python3 open_installed.py
+
   release:
     if: needs.version.outputs.tag != ''
-    needs: [version, rpm, arch, deb]
+    needs: [version, rpm, arch, deb, deb-install]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
