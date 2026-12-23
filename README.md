@@ -50,7 +50,7 @@ MCGEN_LIB=src python3 src/mcos-command-generator   # run from the checkout
 python3 -m unittest discover -s tests              # tests
 ```
 
-Needs Python 3 and PyQt6 with its OpenGL part (python3-pyqt6.qtopengl on Debian and Ubuntu).
+Needs Python 3 and PyQt6 with its OpenGL part (both are in python3-pyqt6 on Debian, Ubuntu and Fedora).
 
 ### Minecraft data
 
