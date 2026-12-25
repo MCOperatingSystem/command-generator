@@ -11,6 +11,7 @@ import json
 import math
 import os
 import re
+import sys
 import tempfile
 import urllib.error
 import urllib.request
@@ -66,6 +67,11 @@ def jar_places(version):
               os.path.join(share, "PrismLauncher", prism),
               os.path.join(flat, "org.prismlauncher.PrismLauncher", "data", "PrismLauncher", prism),
               os.path.join(share, "atlauncher", prism)]
+    if sys.platform == "win32":
+        roaming = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        places[1:] = [os.path.join(roaming, ".minecraft", "versions", version, f"{version}.jar"),
+                      os.path.join(roaming, "PrismLauncher", prism)]
+        return places
     return places + sorted(glob.glob(os.path.join(glob.escape(share), "mcos-launcher*", "**", prism)))
 
 

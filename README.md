@@ -40,7 +40,9 @@ piece has exact numbers, light, glow and the block's own settings.
 
 ## Install
 
-From the MCOS Store, or download the package for your system from the latest
+**Windows:** run `mcos-command-generator-VERSION-windows-setup.exe` from [Releases](../../releases/latest).
+
+**Linux:** From the MCOS Store, or download the package for your system from the latest
 release: `.pkg.tar.zst` (Arch, MC OS), `.rpm` (Fedora) or `.deb` (Debian, Ubuntu).
 
 ## Develop
