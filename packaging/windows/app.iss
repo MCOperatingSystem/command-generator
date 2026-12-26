@@ -4,6 +4,14 @@
   #define AppVersion "0.0.0"
 #endif
 
+#ifdef Arm64
+  #define Arch "arm64"
+  #define Suffix "-windows-arm64-setup"
+#else
+  #define Arch "x64compatible"
+  #define Suffix "-windows-setup"
+#endif
+
 [Setup]
 AppId={{5F658DCC-1F83-5997-A60F-7FF027D8C256}
 AppName=Command Generator
@@ -14,11 +22,11 @@ DefaultDirName={autopf}\Command Generator
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 OutputDir=..\..\out
-OutputBaseFilename=mcos-command-generator-{#AppVersion}-windows-setup
+OutputBaseFilename=mcos-command-generator-{#AppVersion}{#Suffix}
 Compression=lzma2/max
 SolidCompression=yes
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#Arch}
+ArchitecturesInstallIn64BitMode={#Arch}
 PrivilegesRequired=lowest
 WizardStyle=modern
 UninstallDisplayName=Command Generator
