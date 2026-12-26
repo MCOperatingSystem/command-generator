@@ -72,6 +72,11 @@ def jar_places(version):
         places[1:] = [os.path.join(roaming, ".minecraft", "versions", version, f"{version}.jar"),
                       os.path.join(roaming, "PrismLauncher", prism)]
         return places
+    if sys.platform == "darwin":
+        support = os.path.join(home, "Library", "Application Support")
+        places[1:] = [os.path.join(support, "minecraft", "versions", version, f"{version}.jar"),
+                      os.path.join(support, "PrismLauncher", prism)]
+        return places
     return places + sorted(glob.glob(os.path.join(glob.escape(share), "mcos-launcher*", "**", prism)))
 
 
