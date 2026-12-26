@@ -197,9 +197,48 @@ jobs:
           name: mcos-command-generator-windows
           path: out/*.exe
 
+  # The phone app (phone/), made with the kit all MCOS phone apps share
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Kinggregv2/MCOS-store/phone-kit@claude/project-thread-kqotvg
+        with:
+          version: ${{ needs.version.outputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: command-generator-android
+          path: out/*.apk
+
+  android-test:
+    name: Phone app on Android ${{ matrix.api }}
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: command-generator-android
+          path: out
+      - uses: Kinggregv2/MCOS-store/phone-kit/test@claude/project-thread-kqotvg
+        with:
+          api: ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-screens-${{ matrix.api }}
+          path: screens
+          if-no-files-found: ignore
+
   release:
     if: needs.version.outputs.tag != ''
-    needs: [version, rpm, arch, deb, deb-install, windows]
+    needs: [version, rpm, arch, deb, deb-install, windows, android, android-test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
