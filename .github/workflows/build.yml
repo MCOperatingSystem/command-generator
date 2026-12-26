@@ -203,7 +203,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Kinggregv2/MCOS-store/phone-kit@claude/project-thread-kqotvg
+      - uses: Kinggregv2/MCOS-store/phone-kit@main
         with:
           version: ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@v4
@@ -226,7 +226,7 @@ jobs:
         with:
           name: command-generator-android
           path: out
-      - uses: Kinggregv2/MCOS-store/phone-kit/test@claude/project-thread-kqotvg
+      - uses: Kinggregv2/MCOS-store/phone-kit/test@main
         with:
           api: ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
