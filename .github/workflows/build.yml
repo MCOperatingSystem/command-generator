@@ -230,7 +230,7 @@ jobs:
         with:
           api: ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'pull_request'
         with:
           name: phone-screens-${{ matrix.api }}
           path: screens
