@@ -75,3 +75,10 @@ GPL-3.0-or-later.
 
 `mcos-build.json` and `packaging/mcos-build.sh` let the MCOS Store's advanced mode build
 the newest code into a package on the player's computer, without waiting for a release.
+
+## On a phone
+
+The same generator as an Android app (`phone/`): install it with MCOS Updater, or take
+`command-generator-VERSION.apk` from the releases. To try its screens on a computer, see
+[the MCOS phone kit](https://github.com/Kinggregv2/MCOS-store/tree/main/phone-kit). The 3D model
+editor is only in the computer version.

@@ -1,0 +1,7 @@
+{
+  "id": "org.mcos.commands",
+  "name": "Command Generator",
+  "apk": "command-generator",
+  "python": ["../src/mcgen_data.py", "../src/mcgen_format.py", "../src/mcgen_words.py"],
+  "data": {"../data/minecraft": "minecraft"}
+}
