@@ -32,6 +32,9 @@ WizardStyle=modern
 UninstallDisplayName=Command Generator
 CloseApplications=force
 RestartApplications=no
+#ifdef Sign
+SignTool=mcos
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "Put Command Generator on the desktop"; Flags: unchecked
