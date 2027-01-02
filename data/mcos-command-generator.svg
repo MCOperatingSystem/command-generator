@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-vc-generated-classes="cls:1" viewBox="0 0 1024 1024">
+  <defs>
+    <style>
+      .cls-1{fill:#ffffff;stroke:#000000;stroke-width:5;stroke-miterlimit:10}
+    </style>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <polyline points="78.201,295.268 247.506,464.574 78.201,633.88" class="cls-1"/>
+    <line x1="247.506" y1="633.88" x2="959.065" y2="633.88" class="cls-1"/>
+  </g>
+</svg>

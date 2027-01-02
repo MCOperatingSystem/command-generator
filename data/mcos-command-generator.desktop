@@ -4,6 +4,6 @@ Name=Command Generator
 GenericName=Minecraft command generator
 Comment=Build any Minecraft command by picking from lists
 Exec=/usr/bin/mcos-command-generator
-Icon=utilities-terminal
+Icon=mcos-command-generator
 Categories=Game;Utility;
 Keywords=minecraft;command;give;summon;tellraw;generator;3d;model;block display;
