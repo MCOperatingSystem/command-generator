@@ -15,5 +15,6 @@ package() {
     install -Dm644 -t "$pkgdir/usr/share/mcos-command-generator" "$src"/src/mcgen_*.py
     install -Dm644 -t "$pkgdir/usr/share/mcos-command-generator/data" "$src"/data/minecraft/*.json.gz
     install -Dm644 "$src/data/mcos-command-generator.desktop" "$pkgdir/usr/share/applications/mcos-command-generator.desktop"
+    install -Dm644 "$src/data/mcos-command-generator.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/mcos-command-generator.svg"
     install -Dm644 "$src/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

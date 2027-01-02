@@ -205,7 +205,7 @@ class Window(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_NAME)
-        self.setWindowIcon(QIcon.fromTheme("utilities-terminal"))
+        self.setWindowIcon(QIcon.fromTheme("mcos-command-generator", QIcon.fromTheme("utilities-terminal")))
         self.resize(1150, 760)
         self.settings = QSettings("MCOS", "command-generator")
         self.versions = data.available_versions()

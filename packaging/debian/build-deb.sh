@@ -8,6 +8,7 @@ install -Dm755 src/mcos-command-generator "$root/usr/bin/mcos-command-generator"
 install -Dm644 -t "$root/usr/share/mcos-command-generator" src/mcgen_*.py
 install -Dm644 -t "$root/usr/share/mcos-command-generator/data" data/minecraft/*.json.gz
 install -Dm644 data/mcos-command-generator.desktop "$root/usr/share/applications/mcos-command-generator.desktop"
+install -Dm644 data/mcos-command-generator.svg "$root/usr/share/icons/hicolor/scalable/apps/mcos-command-generator.svg"
 install -Dm644 LICENSE "$root/usr/share/doc/mcos-command-generator/copyright"
 mkdir -p "$root/DEBIAN"
 cat > "$root/DEBIAN/control" <<CONTROL

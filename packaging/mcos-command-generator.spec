@@ -25,6 +25,7 @@ install -Dm755 src/mcos-command-generator %{buildroot}%{_bindir}/mcos-command-ge
 install -Dm644 -t %{buildroot}%{_datadir}/mcos-command-generator src/mcgen_*.py
 install -Dm644 -t %{buildroot}%{_datadir}/mcos-command-generator/data data/minecraft/*.json.gz
 install -Dm644 data/mcos-command-generator.desktop %{buildroot}%{_datadir}/applications/mcos-command-generator.desktop
+install -Dm644 data/mcos-command-generator.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/mcos-command-generator.svg
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/mcos-command-generator.desktop
@@ -35,3 +36,4 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/mcos-command-generato
 %{_bindir}/mcos-command-generator
 %{_datadir}/mcos-command-generator/
 %{_datadir}/applications/mcos-command-generator.desktop
+%{_datadir}/icons/hicolor/scalable/apps/mcos-command-generator.svg
